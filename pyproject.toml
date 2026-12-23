@@ -1,0 +1,29 @@
+[project]
+name = "expim-analytics"
+version = "0.1.0"
+description = "Прототип модуля управленческой аналитики EXPIM: юнит-экономика товаров (SKU) по данным Ozon и Wildberries"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.13",
+    "pandas>=2.2",
+    "streamlit>=1.40",
+    "chutils>=4.1.0",
+    "chu4hel-plogger>=0.2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.0"]
+
+[project.scripts]
+expim = "expim.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

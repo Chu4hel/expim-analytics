@@ -1,0 +1,31 @@
+# Прототип модуля управленческой аналитики EXPIM
+# Настройки читаются через chutils (get_config_value / get_config_int).
+App:
+  name: EXPIM Analytics
+  period_days: 90
+  currency: RUB
+
+Paths:
+  raw_dir: data/raw
+  db_path: data/expim.db
+  reports_dir: reports
+  runs_log: logs/runs.csv
+
+Logging:
+  level: INFO
+  file_logging: true
+  rotation_type: size
+  max_bytes: 1048576
+  backup_count: 3
+
+Analytics:
+  # Ставки-ориентиры для управленческих сценариев (доля от выручки)
+  target_margin_pct: 15
+  # Оборачиваемость (дней запаса) для классификации
+  illiquid_turnover_days: 60
+  deficit_turnover_days: 7
+  # Порог ABC-анализа
+  abc_a_share: 80
+  abc_b_share: 95
+  # Сколько записей о прогонах хранит PLogger (ротация by_metric сохраняет выбросы)
+  runs_max_entries: 200
