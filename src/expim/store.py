@@ -1,8 +1,11 @@
 """Хранилище прототипа: SQLite как единая витрина данных для всех модулей.
 
-Загрузка идемпотентна: каждый запуск `load` заменяет срез данных целиком
-внутри одной транзакции. Схема повторяет контракты из contracts.py, поэтому
-следующие модули (закупки, склад, финансы) читают те же таблицы.
+Каждая таблица обновляется целиком: `replace_*` удаляет все строки таблицы и
+вставляет новый срез в отдельной транзакции. Повторный `load` идемпотентен по
+результату, но загрузка не атомарна между таблицами: `purchases`, `sales` и
+`stock` коммитятся разными транзакциями, история импортов не сохраняется.
+Схема повторяет контракты из contracts.py, поэтому следующие модули (закупки,
+склад, финансы) читают те же таблицы.
 """
 
 from __future__ import annotations
@@ -96,7 +99,7 @@ def connect(db_path: Path | None = None) -> sqlite3.Connection:
 
 
 def replace_purchases(conn: sqlite3.Connection, events: Iterable[PurchaseEvent]) -> int:
-    """Идемпотентно заменяет таблицу закупок.
+    """Полностью заменяет таблицу закупок: DELETE + INSERT в отдельной транзакции.
 
     Args:
         conn: Соединение с SQLite.
@@ -120,7 +123,7 @@ def replace_purchases(conn: sqlite3.Connection, events: Iterable[PurchaseEvent])
 
 
 def replace_sales(conn: sqlite3.Connection, events: Iterable[SaleEvent]) -> int:
-    """Идемпотентно заменяет таблицу продаж.
+    """Полностью заменяет таблицу продаж: DELETE + INSERT в отдельной транзакции.
 
     Args:
         conn: Соединение с SQLite.
@@ -147,7 +150,7 @@ def replace_sales(conn: sqlite3.Connection, events: Iterable[SaleEvent]) -> int:
 
 
 def replace_stock(conn: sqlite3.Connection, events: Iterable[StockSnapshot]) -> int:
-    """Идемпотентно заменяет таблицу остатков.
+    """Полностью заменяет таблицу остатков: DELETE + INSERT в отдельной транзакции.
 
     Args:
         conn: Соединение с SQLite.
@@ -167,7 +170,7 @@ def replace_stock(conn: sqlite3.Connection, events: Iterable[StockSnapshot]) -> 
 
 
 def replace_economics(conn: sqlite3.Connection, items: Iterable) -> int:
-    """Идемпотентно заменяет витрину юнит-экономики.
+    """Полностью заменяет витрину юнит-экономики: DELETE + INSERT в отдельной транзакции.
 
     Args:
         conn: Соединение с SQLite.
