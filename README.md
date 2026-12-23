@@ -58,6 +58,20 @@ data/raw/*.csv ──► adapters.py ──► contracts.py (pydantic) ──►
   и аудит `chutils.audit` (`FileBackend`, цепочка `prev_hash → hash`).
 - `src/expim/report.py`, `dashboard.py` — представление результата: статический HTML и Streamlit.
 
+## Демонстрация
+
+Streamlit-витрина: KPI, таблица 60 SKU, графики, проблемные SKU и история прогонов PLogger.
+
+![Streamlit-витрина EXPIM Analytics](docs/screenshots/01-dashboard-main.png)
+
+Фильтр поиска по запросу «худи»:
+
+![Витрина EXPIM Analytics с фильтром «худи»](docs/screenshots/02-dashboard-filter.png)
+
+Автономный HTML-отчёт `reports/unit-economics.html`:
+
+![HTML-отчёт EXPIM Analytics](docs/screenshots/03-html-report.png)
+
 ## Быстрый старт
 
 ```powershell
