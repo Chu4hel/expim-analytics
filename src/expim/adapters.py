@@ -46,6 +46,17 @@ class RowRejected(ValueError):
 
 
 def parse_date(value: str) -> date:
+    """Разбирает дату из распространённых форматов выгрузок.
+
+    Args:
+        value: Строка с датой.
+
+    Returns:
+        Распознанная дата.
+
+    Raises:
+        RowRejected: Если дата не распознана.
+    """
     text = (value or "").strip()
     for fmt in _DATE_FORMATS:
         try:
@@ -56,6 +67,18 @@ def parse_date(value: str) -> date:
 
 
 def parse_number(value: str | None, *, default: float | None = None) -> float:
+    """Преобразует число из выгрузки с запятой, пробелами и валютой.
+
+    Args:
+        value: Исходное строковое значение.
+        default: Значение, если ячейка пустая.
+
+    Returns:
+        Конечное число.
+
+    Raises:
+        RowRejected: Если значение пустое или не является корректным числом.
+    """
     text = (
         (value or "")
         .strip()
@@ -81,6 +104,17 @@ def parse_number(value: str | None, *, default: float | None = None) -> float:
 
 
 def parse_int(value: str | None) -> int:
+    """Преобразует целочисленное значение из выгрузки.
+
+    Args:
+        value: Исходное строковое значение.
+
+    Returns:
+        Целое число.
+
+    Raises:
+        RowRejected: Если значение не является целым числом.
+    """
     number = parse_number(value)
     if not number.is_integer():
         raise RowRejected(f"ожидалось целое: {value!r}")
@@ -154,6 +188,14 @@ def _build(
 
 
 def load_purchases(path: Path) -> LoadOutcome:
+    """Загружает поступления товаров из CSV/XLSX/XLS.
+
+    Args:
+        path: Путь к файлу выгрузки закупок.
+
+    Returns:
+        Принятые события закупок и число отбракованных строк.
+    """
     def mapper(row: dict[str, str]) -> PurchaseEvent:
         return PurchaseEvent(
             sku=row.get("Артикул", ""),
@@ -216,6 +258,15 @@ def _sales_mapper(source: Source) -> Callable[[dict[str, str]], SaleEvent]:
 
 
 def load_sales(source: Source, path: Path) -> LoadOutcome:
+    """Загружает упрощённую выгрузку продаж канала Ozon или WB.
+
+    Args:
+        source: Канал продаж (`ozon` или `wb`).
+        path: Путь к файлу выгрузки.
+
+    Returns:
+        Принятые события продаж и число отбракованных строк.
+    """
     # Приводим строковое значение ("ozon"/"wb") к Source, иначе сравнение `is`
     # в _sales_mapper молча выбирает чужой маппер и отбрасывает все строки.
     return _build(_read_rows(path), _sales_mapper(Source(source)))
@@ -247,6 +298,12 @@ def load_ozon_accruals(path: Path) -> LoadOutcome:
     разделители `;`, `,`, табуляцию и кодировки utf-8/utf-8-sig/cp1251.
     Строки без артикула (реклама, страхование и т. п.) в юнит-экономику не
     раскладываются и не считаются отбракованными.
+
+    Args:
+        path: Путь к файлу отчёта «Начисления».
+
+    Returns:
+        Принятые события продаж и число отбракованных строк.
     """
     rows = _read_rows(path)
     buckets: dict[tuple[str, date, str], dict[str, Any]] = {}
@@ -351,6 +408,14 @@ def load_ozon_accruals(path: Path) -> LoadOutcome:
 
 
 def load_stock(path: Path) -> LoadOutcome:
+    """Загружает снимки остатков товаров из CSV/XLSX/XLS.
+
+    Args:
+        path: Путь к файлу выгрузки остатков.
+
+    Returns:
+        Принятые снимки остатков и число отбракованных строк.
+    """
     def mapper(row: dict[str, str]) -> StockSnapshot:
         return StockSnapshot(
             sku=row.get("Артикул", ""),

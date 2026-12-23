@@ -16,6 +16,11 @@ COMMANDS = ("load", "recalc", "report")
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Создаёт парсер команд CLI.
+
+    Returns:
+        Настроенный ArgumentParser с командами load/recalc/report.
+    """
     parser = argparse.ArgumentParser(
         prog="expim", description="EXPIM Analytics — прототип модуля юнит-экономики"
     )
@@ -24,6 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Выполняет выбранную CLI-команду.
+
+    Args:
+        argv: Аргументы командной строки без имени программы.
+
+    Returns:
+        Код завершения команды.
+    """
     args = build_parser().parse_args(argv)
     if args.command == "load":
         return pipeline.load_data()

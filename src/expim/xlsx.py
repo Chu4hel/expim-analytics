@@ -131,7 +131,14 @@ def _first_sheet_path(archive: zipfile.ZipFile, names: set[str]) -> str:
 
 
 def read_xlsx_rows(path: Path) -> list[list[str]]:
-    """Возвращает строки первого листа как список списков строковых значений."""
+    """Возвращает строки первого листа как список списков строковых значений.
+
+    Args:
+        path: Путь к файлу `.xlsx` или `.xlsm`.
+
+    Returns:
+        Список строк первого листа, каждая строка — список значений-строк.
+    """
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         shared_strings = _read_shared_strings(archive, names)
@@ -185,7 +192,14 @@ def read_xlsx_rows(path: Path) -> list[list[str]]:
 
 
 def read_xls_rows(path: Path) -> list[list[str]]:
-    """Возвращает строки первого листа бинарного `.xls` (BIFF) через xlrd."""
+    """Возвращает строки первого листа бинарного `.xls` (BIFF) через xlrd.
+
+    Args:
+        path: Путь к файлу `.xls`.
+
+    Returns:
+        Список строк первого листа, каждая строка — список значений-строк.
+    """
     try:
         import xlrd
     except ImportError as exc:  # pragma: no cover - зависимость заявлена в pyproject
@@ -261,8 +275,24 @@ def _rows_to_table(rows: list[list[str]]) -> list[dict[str, str]]:
 
 
 def read_xlsx_table(path: Path) -> list[dict[str, str]]:
+    """Читает `.xlsx` и возвращает таблицу первого листа.
+
+    Args:
+        path: Путь к файлу `.xlsx` или `.xlsm`.
+
+    Returns:
+        Список словарей строк по найденному заголовку.
+    """
     return _rows_to_table(read_xlsx_rows(path))
 
 
 def read_xls_table(path: Path) -> list[dict[str, str]]:
+    """Читает `.xls` и возвращает таблицу первого листа.
+
+    Args:
+        path: Путь к файлу `.xls`.
+
+    Returns:
+        Список словарей строк по найденному заголовку.
+    """
     return _rows_to_table(read_xls_rows(path))

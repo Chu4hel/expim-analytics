@@ -12,6 +12,8 @@ import html
 from datetime import datetime
 from pathlib import Path
 
+from chutils.fs import atomic_write, ensure_dir
+
 from . import settings, store
 
 STATUS_CLASS = {
@@ -243,12 +245,22 @@ def _render(items: list[dict], runs: list[dict], meta: dict[str, str]) -> str:
 
 
 def build_html_report(output_path: Path | None = None) -> Path:
-    """Строит HTML-отчёт из витрины `sku_economics` и возвращает путь к файлу."""
+    """Строит HTML-отчёт из витрины `sku_economics` и возвращает путь к файлу.
+
+    Args:
+        output_path: Путь к файлу отчёта; по умолчанию reports/unit-economics.html.
+
+    Returns:
+        Путь к сохранённому HTML-файлу.
+
+    Raises:
+        RuntimeError: Если витрина `sku_economics` пуста.
+    """
     items, runs, meta = _load_data()
     if not items:
         raise RuntimeError("Витрина sku_economics пуста — сначала выполните expim load и expim recalc")
     if output_path is None:
         output_path = settings.reports_dir() / "unit-economics.html"
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(_render(items, runs, meta), encoding="utf-8")
+    ensure_dir(output_path.parent)
+    atomic_write(output_path, _render(items, runs, meta), encoding="utf-8")
     return output_path

@@ -14,6 +14,7 @@ import pandas as pd
 import streamlit as st
 
 # Позволяет запускать `streamlit run src/expim/dashboard.py` без установки пакета
+
 _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_ROOT / "src"))
@@ -71,6 +72,7 @@ if df.empty:
     st.stop()
 
 # ── Сводные показатели ────────────────────────────────────────────────────────
+
 revenue = float(df["revenue"].sum())
 gross_profit = float(df["gross_profit"].sum())
 stock_value = float(df["stock_value"].sum())

@@ -24,7 +24,11 @@ def _audit_backend() -> FileBackend:
 
 @cli_command
 def load_data() -> int:
-    """Загружает выгрузки из raw_dir в единое SQLite-хранилище."""
+    """Загружает выгрузки из raw_dir в единое SQLite-хранилище.
+
+    Returns:
+        Код завершения команды (0 при успехе).
+    """
     from .logging_setup import get_logger
 
     log = get_logger()
@@ -77,7 +81,11 @@ def load_data() -> int:
 
 @cli_command
 def recalc() -> int:
-    """Пересчитывает юнит-экономику по SKU и пишет метрики прогона в PLogger."""
+    """Пересчитывает юнит-экономику по SKU и пишет метрики прогона в PLogger.
+
+    Returns:
+        Код завершения команды (0 при успехе).
+    """
     from .logging_setup import get_logger
 
     log = get_logger()

@@ -17,6 +17,7 @@ from .contracts import RunSummary
 
 # PLogger сам добавляет столбец `timestamp` первым (plogger.py: self.header = ["timestamp"] + header)
 HEADER = list(RunSummary.model_fields)
+"""Поля заголовка журнала прогонов без timestamp, который добавляет PLogger."""
 
 
 def _validator(data: dict[str, Any]) -> dict[str, Any]:
@@ -24,6 +25,14 @@ def _validator(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_run_logger(path: Path | None = None) -> PLogger:
+    """Создаёт настроенный журнал прогонов PLogger.
+
+    Args:
+        path: Путь к файлу журнала; по умолчанию берётся из настроек.
+
+    Returns:
+        Экземпляр PLogger с pydantic-валидатором и ротацией by_metric.
+    """
     return PLogger(
         log_path=path or settings.runs_log_path(),
         header=HEADER,
@@ -36,4 +45,9 @@ def get_run_logger(path: Path | None = None) -> PLogger:
 
 
 def log_run(summary: RunSummary) -> None:
+    """Дописывает метрики одного прогона в журнал PLogger.
+
+    Args:
+        summary: Сводка прогона конвейера.
+    """
     get_run_logger().log(summary.model_dump(mode="json"))

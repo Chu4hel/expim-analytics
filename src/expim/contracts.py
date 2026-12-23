@@ -8,16 +8,10 @@
 from __future__ import annotations
 
 from datetime import date
-from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
-
-class Source(str, Enum):
-    """Канал продаж."""
-
-    ozon = "ozon"
-    wb = "wb"
+from .sources import Source
 
 
 class PurchaseEvent(BaseModel):
@@ -75,7 +69,16 @@ class StockSnapshot(BaseModel):
 
     @field_validator("reserved")
     @classmethod
-    def reserved_not_more_than_qty(cls, v: int, info) -> int:
+    def reserved_not_more_than_qty(cls, v: int, info: ValidationInfo) -> int:
+        """Проверяет, что резерв не превышает остаток.
+
+        Args:
+            v: Проверяемое значение резерва.
+            info: Контекст валидации с уже проверенными полями модели.
+
+        Returns:
+            Проверенное значение резерва.
+        """
         qty = info.data.get("qty")
         if qty is not None and v > qty:
             raise ValueError("резерв не может превышать остаток")

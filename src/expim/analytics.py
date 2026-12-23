@@ -62,7 +62,14 @@ def _attach_abc(items: list[SkuEconomics]) -> None:
 
 
 def compute_sku_economics(conn: sqlite3.Connection) -> list[SkuEconomics]:
-    """Считает юнит-экономику каждого SKU из таблиц sales, purchases, stock."""
+    """Считает юнит-экономику каждого SKU из таблиц sales, purchases, stock.
+
+    Args:
+        conn: Соединение с SQLite-хранилищем.
+
+    Returns:
+        Список рассчитанных строк витрины по SKU.
+    """
     sales = conn.execute("SELECT * FROM sales").fetchall()
     purchases = conn.execute("SELECT * FROM purchases").fetchall()
     period_days = max(settings.period_days(), 1)
@@ -148,7 +155,14 @@ def compute_sku_economics(conn: sqlite3.Connection) -> list[SkuEconomics]:
 
 
 def audit_hash(items: list[SkuEconomics]) -> str:
-    """Отпечаток результата расчёта: позволяет сверять прогоны между собой."""
+    """Отпечаток результата расчёта: позволяет сверять прогоны между собой.
+
+    Args:
+        items: Строки витрины юнит-экономики.
+
+    Returns:
+        Первые 16 символов SHA-256 от канонического JSON.
+    """
     payload = [
         item.model_dump() for item in sorted(items, key=lambda i: i.sku)
     ]

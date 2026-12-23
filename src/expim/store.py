@@ -11,6 +11,8 @@ import sqlite3
 from pathlib import Path
 from typing import Iterable
 
+from chutils.fs import ensure_dir
+
 from . import settings
 from .contracts import PurchaseEvent, SaleEvent, StockSnapshot
 
@@ -77,8 +79,16 @@ CREATE INDEX IF NOT EXISTS idx_purchases_sku ON purchases(sku);
 
 
 def connect(db_path: Path | None = None) -> sqlite3.Connection:
+    """Открывает соединение с SQLite и создаёт схему при необходимости.
+
+    Args:
+        db_path: Путь к файлу БД; по умолчанию берётся из настроек.
+
+    Returns:
+        Соединение SQLite с построчным доступом по именам колонок.
+    """
     path = db_path or settings.db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_dir(path.parent)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
@@ -86,6 +96,15 @@ def connect(db_path: Path | None = None) -> sqlite3.Connection:
 
 
 def replace_purchases(conn: sqlite3.Connection, events: Iterable[PurchaseEvent]) -> int:
+    """Идемпотентно заменяет таблицу закупок.
+
+    Args:
+        conn: Соединение с SQLite.
+        events: События закупок для записи.
+
+    Returns:
+        Количество вставленных строк.
+    """
     rows = [
         (e.sku, e.name, e.category, e.supplier, e.date.isoformat(), e.qty, e.unit_cost)
         for e in events
@@ -101,6 +120,15 @@ def replace_purchases(conn: sqlite3.Connection, events: Iterable[PurchaseEvent])
 
 
 def replace_sales(conn: sqlite3.Connection, events: Iterable[SaleEvent]) -> int:
+    """Идемпотентно заменяет таблицу продаж.
+
+    Args:
+        conn: Соединение с SQLite.
+        events: События продаж для записи.
+
+    Returns:
+        Количество вставленных строк.
+    """
     rows = [
         (
             e.source.value, e.sku, e.name, e.date.isoformat(), e.qty, e.revenue,
@@ -119,6 +147,15 @@ def replace_sales(conn: sqlite3.Connection, events: Iterable[SaleEvent]) -> int:
 
 
 def replace_stock(conn: sqlite3.Connection, events: Iterable[StockSnapshot]) -> int:
+    """Идемпотентно заменяет таблицу остатков.
+
+    Args:
+        conn: Соединение с SQLite.
+        events: Снимки остатков для записи.
+
+    Returns:
+        Количество вставленных строк.
+    """
     rows = [(e.sku, e.warehouse, e.date.isoformat(), e.qty, e.reserved) for e in events]
     with conn:
         conn.execute("DELETE FROM stock")
@@ -130,6 +167,15 @@ def replace_stock(conn: sqlite3.Connection, events: Iterable[StockSnapshot]) -> 
 
 
 def replace_economics(conn: sqlite3.Connection, items: Iterable) -> int:
+    """Идемпотентно заменяет витрину юнит-экономики.
+
+    Args:
+        conn: Соединение с SQLite.
+        items: Рассчитанные строки витрины.
+
+    Returns:
+        Количество вставленных строк.
+    """
     rows = [tuple(item.model_dump().values()) for item in items]
     with conn:
         conn.execute("DELETE FROM sku_economics")
@@ -144,16 +190,43 @@ def replace_economics(conn: sqlite3.Connection, items: Iterable) -> int:
 
 
 def fetch_economics(conn: sqlite3.Connection) -> list[dict]:
+    """Возвращает строки материализованной витрины юнит-экономики.
+
+    Args:
+        conn: Соединение с SQLite.
+
+    Returns:
+        Список словарей с показателями SKU.
+    """
     return [dict(row) for row in conn.execute("SELECT * FROM sku_economics")]
 
 
 def fetch_all(conn: sqlite3.Connection, table: str) -> list[dict]:
+    """Возвращает все строки разрешённой таблицы.
+
+    Args:
+        conn: Соединение с SQLite.
+        table: Имя таблицы из белого списка.
+
+    Returns:
+        Список строк таблицы в виде словарей.
+
+    Raises:
+        ValueError: Если таблица не входит в белый список.
+    """
     if table not in {"purchases", "sales", "stock", "sku_economics"}:
         raise ValueError(f"неизвестная таблица: {table}")
     return [dict(row) for row in conn.execute(f"SELECT * FROM {table}")]
 
 
 def save_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    """Сохраняет или обновляет значение метаданных хранилища.
+
+    Args:
+        conn: Соединение с SQLite.
+        key: Ключ метаданных.
+        value: Строковое значение.
+    """
     with conn:
         conn.execute(
             "INSERT INTO meta(key, value) VALUES (?, ?)"
@@ -163,4 +236,12 @@ def save_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def get_meta(conn: sqlite3.Connection) -> dict[str, str]:
+    """Читает метаданные хранилища.
+
+    Args:
+        conn: Соединение с SQLite.
+
+    Returns:
+        Словарь сохранённых ключей и значений.
+    """
     return {row["key"]: row["value"] for row in conn.execute("SELECT key, value FROM meta")}

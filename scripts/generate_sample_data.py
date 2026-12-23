@@ -20,6 +20,8 @@ import random
 from datetime import date, timedelta
 from pathlib import Path
 
+from chutils.fs import ensure_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 
@@ -44,6 +46,7 @@ BASE_SKUS = [
     ("EL-502", "Держатель для телефона", "Электроника", 180, "ТехноТрейд", 690, 650, "loss"),
     ("AC-601", "Носки набор 5 пар", "Аксессуары", 210, "Текстиль-Опт", 690, 650, "deficit"),
 ]
+"""Базовый каталог: артикул, название, категория, закупка, поставщик, цены и профиль."""
 
 # Профиль: среднее число продаж в день на канал и стартовый остаток
 PROFILES = {
@@ -53,6 +56,7 @@ PROFILES = {
     "loss": {"daily": 3.0, "stock_days": 18},
     "deficit": {"daily": 8.0, "stock_days": 4},
 }
+"""Профили продаж: средняя интенсивность и запас остатка в днях."""
 
 ACCRUAL_HEADER = [
     "ID начисления",
@@ -147,8 +151,17 @@ def _accrual_row(
 
 
 def generate(raw_dir: Path = RAW_DIR, seed: int = RANDOM_SEED) -> dict[str, Path]:
+    """Генерирует синтетические выгрузки Ozon, WB, закупок и остатков.
+
+    Args:
+        raw_dir: Каталог для сохранения CSV-файлов.
+        seed: Зерно генератора случайных чисел для воспроизводимости.
+
+    Returns:
+        Словарь с путями к созданным файлам выгрузок.
+    """
     rng = random.Random(seed)
-    raw_dir.mkdir(parents=True, exist_ok=True)
+    ensure_dir(raw_dir)
     start = END_DATE - timedelta(days=PERIOD_DAYS - 1)
     switch_date = date(2026, 12, 1)
 
