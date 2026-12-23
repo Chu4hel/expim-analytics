@@ -1,0 +1,129 @@
+"""Чтение .xlsx: отчёт Ozon «Начисления», общие строки, даты Excel, конвейер."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from expim import adapters, pipeline, store
+
+ACCRUAL_HEADER = [
+    "ID начисления",
+    "Дата начисления",
+    "Группа услуг",
+    "Тип начисления",
+    "Артикул",
+    "SKU",
+    "Название товара",
+    "Количество",
+    "Цена продавца",
+    "Дата принятия заказа в обработку или оказания услуги",
+    "Платформа продажи",
+    "Схема работы",
+    "Вознаграждение Ozon, %",
+    "Сумма итого, руб.",
+]
+
+
+def _accrual_row(
+    order_id: str,
+    event_date: date,
+    group: str,
+    kind: str,
+    sku: str,
+    name: str,
+    qty: int,
+    amount: object,
+    rate: object = 0,
+) -> list[object]:
+    return [
+        order_id,
+        event_date,
+        group,
+        kind,
+        sku,
+        900000001,
+        name,
+        qty,
+        125,
+        event_date,
+        "Ozon",
+        "FBO",
+        rate,
+        amount,
+    ]
+
+
+def test_xlsx_ozon_accruals_reads_dates_header_and_broken_row(make_xlsx, tmp_path):
+    path = make_xlsx(
+        tmp_path / "ozon_accruals.xlsx",
+        [
+            ["Отчёт по начислениям Ozon", None, None],
+            ACCRUAL_HEADER,
+            _accrual_row("910001", date(2026, 12, 15), "Продажи", "Сумма реализации", "XLSX-1", "Товар из Excel", 2, 250),
+            _accrual_row("910001", date(2026, 12, 15), "Вознаграждение Ozon", "Вознаграждение за продажу", "XLSX-1", "Товар из Excel", 0, -30, 0.12),
+            _accrual_row("910002", date(2026, 12, 16), "Продажи", "Сумма реализации", "XLSX-2", "Битая строка", 1, "не число"),
+        ],
+    )
+
+    outcome = adapters.load_ozon_accruals(path)
+
+    assert outcome.rejected == 1
+    assert len(outcome.events) == 1
+    event = outcome.events[0]
+    assert event.sku == "XLSX-1"
+    assert str(event.date) == "2026-12-15"
+    assert event.qty == 2
+    assert event.revenue == 250.0
+    assert event.commission == 30.0
+
+
+def test_xlsx_generic_loaders_support_other_uploads(make_xlsx, tmp_path):
+    purchases = make_xlsx(
+        tmp_path / "purchases.xlsx",
+        [
+            ["Дата поступления", "Артикул", "Наименование", "Категория", "Поставщик", "Количество", "Цена закупки"],
+            [date(2026, 12, 1), "P-1", "Товар", "Категория", "Поставщик", 5, 100.5],
+        ],
+    )
+    stock = make_xlsx(
+        tmp_path / "stock.xlsx",
+        [
+            ["Дата", "Артикул", "Склад", "Остаток", "Резерв"],
+            [date(2026, 12, 2), "P-1", "Основной", 7, 2],
+        ],
+    )
+
+    purchase_outcome = adapters.load_purchases(purchases)
+    stock_outcome = adapters.load_stock(stock)
+
+    assert purchase_outcome.rejected == 0
+    assert purchase_outcome.events[0].qty == 5
+    assert purchase_outcome.events[0].unit_cost == 100.5
+    assert stock_outcome.rejected == 0
+    assert stock_outcome.events[0].available == 5
+
+
+def test_load_data_prefers_ozon_accruals_xlsx(sample_raw, make_xlsx, capsys):
+    raw = sample_raw / "raw"
+    make_xlsx(
+        raw / "ozon_accruals.xlsx",
+        [
+            ACCRUAL_HEADER,
+            _accrual_row("920001", date(2026, 6, 5), "Продажи", "Сумма реализации", "XLSX-ACC", "Товар из Excel", 2, 250),
+            _accrual_row("920001", date(2026, 6, 5), "Вознаграждение Ozon", "Вознаграждение за продажу", "XLSX-ACC", "Товар из Excel", 0, -30, 0.12),
+        ],
+    )
+
+    assert pipeline.load_data() == 0
+    capsys.readouterr()
+
+    conn = store.connect()
+    try:
+        rows = conn.execute(
+            "SELECT sku, revenue, qty, commission FROM sales WHERE source = 'ozon'"
+        ).fetchall()
+    finally:
+        conn.close()
+    assert [(row["sku"], row["revenue"], row["qty"], row["commission"]) for row in rows] == [
+        ("XLSX-ACC", 250.0, 2, 30.0)
+    ]

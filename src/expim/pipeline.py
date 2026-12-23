@@ -30,7 +30,26 @@ def load_data() -> int:
     log = get_logger()
     raw = settings.raw_dir()
     purchases = adapters.load_purchases(raw / "purchases.csv")
-    ozon = adapters.load_sales(Source.ozon, raw / "ozon_sales.csv")
+    ozon_accruals = next(
+        (
+            raw / name
+            for name in ("ozon_accruals.xlsx", "ozon_accruals.xls", "ozon_accruals.csv")
+            if (raw / name).exists()
+        ),
+        None,
+    )
+    if ozon_accruals is not None:
+        ozon = adapters.load_ozon_accruals(ozon_accruals)
+    else:
+        ozon_sales = next(
+            (
+                raw / name
+                for name in ("ozon_sales.xlsx", "ozon_sales.xls", "ozon_sales.csv")
+                if (raw / name).exists()
+            ),
+            raw / "ozon_sales.csv",
+        )
+        ozon = adapters.load_sales(Source.ozon, ozon_sales)
     wb = adapters.load_sales(Source.wb, raw / "wb_sales.csv")
     stock = adapters.load_stock(raw / "stock.csv")
     rejected = purchases.rejected + ozon.rejected + wb.rejected + stock.rejected

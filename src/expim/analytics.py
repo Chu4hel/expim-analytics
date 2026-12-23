@@ -48,12 +48,17 @@ def _attach_abc(items: list[SkuEconomics]) -> None:
     total = sum(i.revenue for i in items)
     a_share, b_share = settings.abc_a_share(), settings.abc_b_share()
     cumulative = 0.0
-    for item in sorted(items, key=lambda i: i.revenue, reverse=True):
+    ordered = sorted(items, key=lambda i: (-i.revenue, i.sku))
+    for index, item in enumerate(ordered):
         if total <= 0 or item.revenue <= 0:
             item.abc = "C"
             continue
         cumulative += item.revenue / total * 100
-        item.abc = "A" if cumulative <= a_share else ("B" if cumulative <= b_share else "C")
+        # Лидер всегда относится к A: один товар не может быть «прочим» из-за 100% > 95%.
+        item.abc = (
+            "A" if index == 0 or cumulative <= a_share
+            else ("B" if cumulative <= b_share else "C")
+        )
 
 
 def compute_sku_economics(conn: sqlite3.Connection) -> list[SkuEconomics]:
