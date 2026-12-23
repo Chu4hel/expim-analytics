@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from expim import adapters, pipeline, store
 
 ACCRUAL_HEADER = [
@@ -127,3 +129,65 @@ def test_load_data_prefers_ozon_accruals_xlsx(sample_raw, make_xlsx, capsys):
     assert [(row["sku"], row["revenue"], row["qty"], row["commission"]) for row in rows] == [
         ("XLSX-ACC", 250.0, 2, 30.0)
     ]
+
+
+def test_xlsx_ozon_accruals_skips_metadata_block(make_xlsx, tmp_path):
+    path = make_xlsx(
+        tmp_path / "ozon_accruals.xlsx",
+        [
+            ["Продавец: ООО Ромашка", "Дата формирования: 20.12.2026", "Сумма по отчету: 250,00"],
+            [],
+            ACCRUAL_HEADER,
+            _accrual_row("930001", date(2026, 12, 20), "Продажи", "Сумма реализации", "META-1", "Товар с шапкой", 2, 250),
+            _accrual_row("930001", date(2026, 12, 20), "Вознаграждение Ozon", "Вознаграждение за продажу", "META-1", "Товар с шапкой", 0, -30, 0.12),
+        ],
+    )
+
+    outcome = adapters.load_ozon_accruals(path)
+
+    assert outcome.rejected == 0
+    assert len(outcome.events) == 1
+    event = outcome.events[0]
+    assert event.sku == "META-1"
+    assert event.qty == 2
+    assert event.revenue == 250.0
+    assert event.commission == 30.0
+
+
+def test_xlsx_metadata_only_raises_instead_of_empty_table(make_xlsx, tmp_path):
+    path = make_xlsx(
+        tmp_path / "bad.xlsx",
+        [
+            ["Продавец: ООО Ромашка", "Дата формирования: 20.12.2026", "Сумма по отчету: 250,00"],
+            [],
+        ],
+    )
+
+    with pytest.raises(ValueError, match="не найдена строка заголовков"):
+        adapters.load_ozon_accruals(path)
+
+
+def test_load_data_aborts_on_empty_ozon_accruals_xlsx(computed, make_xlsx):
+    raw = computed / "raw"
+    conn = store.connect()
+    try:
+        before = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
+    finally:
+        conn.close()
+    assert before > 0
+
+    make_xlsx(raw / "ozon_accruals.xlsx", [ACCRUAL_HEADER])
+
+    with pytest.raises(ValueError, match="не содержит распознанных продаж"):
+        pipeline.load_data()
+
+    conn = store.connect()
+    try:
+        after = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
+        ozon_rows = conn.execute(
+            "SELECT COUNT(*) FROM sales WHERE source = 'ozon'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert after == before
+    assert ozon_rows > 0

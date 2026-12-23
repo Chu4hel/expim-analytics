@@ -24,14 +24,48 @@ _BUILTIN_DATE_FORMATS = {
     27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
     45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58,
 }
-_HEADER_TOKENS = (
-    "артикул", "sku", "наименование", "название", "дата", "количество",
-    "цена", "сумма", "остаток", "продано", "группа", "тип начисления",
+_KNOWN_HEADERS = frozenset(
+    {
+        "id начисления",
+        "дата начисления",
+        "группа услуг",
+        "тип начисления",
+        "артикул",
+        "sku",
+        "название товара",
+        "количество",
+        "цена продавца",
+        "дата принятия заказа в обработку или оказания услуги",
+        "платформа продажи",
+        "схема работы",
+        "вознаграждение ozon",
+        "сумма итого руб",
+        "дата",
+        "дата поступления",
+        "наименование",
+        "категория",
+        "поставщик",
+        "цена",
+        "цена продажи",
+        "цена закупки",
+        "комиссия",
+        "комиссия вб",
+        "логистика",
+        "эквайринг",
+        "хранение",
+        "возвраты",
+        "продано",
+        "склад",
+        "остаток",
+        "резерв",
+    }
 )
 
 
 def _normalise(value: str) -> str:
-    return " ".join((value or "").strip().lower().replace("ё", "е").split())
+    text = (value or "").strip().lower().replace("ё", "е")
+    text = re.sub(r"[^\w\s-]", " ", text, flags=re.UNICODE)
+    return " ".join(text.split())
 
 
 def _column_index(ref: str) -> int:
@@ -240,26 +274,41 @@ def read_xls_rows(path: Path) -> list[list[str]]:
 
 
 def _rows_to_table(rows: list[list[str]]) -> list[dict[str, str]]:
-    """Находит строку заголовка и возвращает данные листа как словари."""
+    """Находит строку заголовка и возвращает данные листа как словари.
+
+    Служебные строки над таблицей (продавец, дата формирования, сумма по
+    отчёту и т. п.) игнорируются: выбирается строка с максимальным числом
+    точных совпадений с известными названиями колонок.
+
+    Args:
+        rows: Строки листа, полученные из XLSX/XLS.
+
+    Returns:
+        Список словарей строк таблицы по найденному заголовку.
+
+    Raises:
+        ValueError: Если в непустом листе не найдена строка заголовков.
+    """
     header_index: int | None = None
+    best_score = (0, 0)
     for index, row in enumerate(rows):
-        if sum(1 for cell in row if cell.strip()) < 2:
-            continue
         normalised = [_normalise(cell) for cell in row if cell.strip()]
-        markers = sum(
-            1 for cell in normalised
-            if any(token in cell for token in _HEADER_TOKENS)
-        )
-        if markers >= 2:
+        if len(normalised) < 2:
+            continue
+        exact = sum(1 for cell in normalised if cell in _KNOWN_HEADERS)
+        score = (exact, len(normalised))
+        if exact >= 2 and score > best_score:
             header_index = index
-            break
+            best_score = score
+
     if header_index is None:
-        for index, row in enumerate(rows):
-            if sum(1 for cell in row if cell.strip()) >= 2:
-                header_index = index
-                break
-    if header_index is None:
+        if any(any(cell.strip() for cell in row) for row in rows):
+            raise ValueError(
+                "В файле Excel не найдена строка заголовков с ожидаемыми колонками; "
+                "проверьте выбранный лист и формат выгрузки."
+            )
         return []
+
     headers = [cell.strip() for cell in rows[header_index]]
     result: list[dict[str, str]] = []
     for row in rows[header_index + 1 :]:

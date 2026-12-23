@@ -42,6 +42,7 @@ def load_data() -> int:
         ),
         None,
     )
+    ozon_file = ozon_accruals
     if ozon_accruals is not None:
         ozon = adapters.load_ozon_accruals(ozon_accruals)
     else:
@@ -51,12 +52,23 @@ def load_data() -> int:
                 for name in ("ozon_sales.xlsx", "ozon_sales.xls", "ozon_sales.csv")
                 if (raw / name).exists()
             ),
-            raw / "ozon_sales.csv",
+            None,
         )
-        ozon = adapters.load_sales(Source.ozon, ozon_sales)
+        if ozon_sales is not None:
+            ozon_file = ozon_sales
+            ozon = adapters.load_sales(Source.ozon, ozon_sales)
+        else:
+            ozon = adapters.load_sales(Source.ozon, raw / "ozon_sales.csv")
     wb = adapters.load_sales(Source.wb, raw / "wb_sales.csv")
     stock = adapters.load_stock(raw / "stock.csv")
     rejected = purchases.rejected + ozon.rejected + wb.rejected + stock.rejected
+    if not ozon.events and (ozon_accruals is not None or ozon.rejected > 0):
+        raise ValueError(
+            f"Файл Ozon {ozon_file.name if ozon_file is not None else 'ozon'} не содержит распознанных продаж "
+            f"(отбраковано строк: {ozon.rejected}); загрузка отменена, "
+            "существующие данные в БД не изменены. Проверьте лист и строку "
+            "заголовков отчёта «Начисления»."
+        )
 
     conn = store.connect()
     with audit_context(
