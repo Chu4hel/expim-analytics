@@ -77,28 +77,74 @@ Streamlit-витрина: KPI, таблица 60 SKU, графики, пробл
 
 ## Быстрый старт
 
+Требования: **Python 3.11+**, Git, терминал. Этот сценарий совпадает с инструкцией для принимающего в [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+### 1. Получить проект и установить зависимости
+
+```bash
+git clone https://github.com/Chu4hel/expim-analytics.git
+cd expim-analytics
+```
+
+Создайте и активируйте виртуальное окружение, затем установите проект вместе с тестовыми зависимостями.
+
+**Windows PowerShell:**
+
 ```powershell
-# из корня проекта D:\PROJECTS\expim_test
-$env:PYTHONPATH = 'src'
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+```
 
-# 1. (опционально) пересоздать большую синтетическую выгрузку в data/raw:
-#    60 SKU, 180 дней, ~54 тыс. строк Ozon «Начисления» + WB/закупки/остатки
-python scripts/generate_sample_data.py
+**Linux / macOS:**
 
-# 2. загрузить данные, пересчитать экономику и собрать отчёт
-python -m expim load
-python -m expim recalc
-python -m expim report
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
 
-# 3. открыть витрину
-python -m streamlit run src/expim/dashboard.py
+Проверьте окружение:
 
-# 4. тесты
+```bash
+python --version
+python -m pytest --version
+```
+
+### 2. Проверить тестами
+
+```bash
 python -m pytest -q
 ```
 
-Результаты: `data/expim.db`, `logs/runs.csv`, `logs/audit.jsonl`, `logs/expim.log`,
+Ожидается `130 passed`.
+
+### 3. Сквозной прогон и витрина
+
+В репозитории уже лежит большой синтетический набор в `data/raw/` — пересоздавать его не нужно.
+
+```bash
+python -m expim load
+python -m expim recalc
+python -m expim report
+python -m streamlit run src/expim/dashboard.py
+```
+
+Ожидаемые результаты на встроенных данных:
+
+- `load`: `Загружено: закупки 180, продажи 17456, остатки 195, отбраковано 3`;
+- `recalc`: 60 SKU, выручка `64 680 022,24 ₽`, валовая прибыль `25 825 292,75 ₽`, маржа `39,93 %`, хеш `ff05bb428c0f3a14`;
+- `report`: создан `reports/unit-economics.html`;
+- Streamlit открывается на `http://localhost:8501` (остановить: `Ctrl+C`).
+
+Результаты прогона: `data/expim.db`, `logs/runs.csv`, `logs/audit.jsonl`, `logs/expim.log`,
 `reports/unit-economics.html`.
+
+Опционально можно пересоздать выгрузки детерминированным генератором:
+
+```bash
+python scripts/generate_sample_data.py
+```
 
 ## Проверка
 
