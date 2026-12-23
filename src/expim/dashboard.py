@@ -101,7 +101,9 @@ if categories:
 if abc:
     view = view[view["abc"].isin(abc)]
 if search:
-    mask = view["sku"].str.contains(search, case=False) | view["name"].str.contains(search, case=False)
+    mask = view["sku"].str.contains(search, case=False, regex=False, na=False) | view["name"].str.contains(
+        search, case=False, regex=False, na=False
+    )
     view = view[mask]
 
 money_cols = ["revenue", "revenue_ozon", "revenue_wb", "avg_unit_cost", "cogs", "fees", "gross_profit", "profit_per_unit", "stock_value"]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from expim import settings
@@ -60,6 +61,16 @@ def test_dashboard_search_is_case_insensitive_and_reports_all_normal(computed):
     assert at.dataframe[0].value["sku"].tolist() == ["A-1"]
     assert len(at.dataframe) == 2  # витрина и история, проблемных SKU нет
     assert at.success[0].value == "Все SKU в пределах целевых показателей"
+
+
+@pytest.mark.parametrize("query", ["(", "[", "+", "*", "?", "."])
+def test_dashboard_search_handles_regex_special_chars(computed, query):
+    at = _app()
+    at.text_input[0].set_value(query).run()
+
+    assert not at.exception
+    assert at.text_input[0].value == query
+    assert at.dataframe[0].value.empty
 
 
 def test_dashboard_report_button_builds_html(computed):
