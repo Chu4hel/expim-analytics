@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 from chutils import cli_command
 from chutils.audit import FileBackend, audit_context
@@ -20,6 +21,26 @@ from .contracts import RunSummary, Source
 
 def _audit_backend() -> FileBackend:
     return FileBackend(str(settings.audit_log_path()))
+
+
+_RAW_EXTENSIONS = (".xlsx", ".xls", ".csv")
+
+
+def _first_existing(raw: Path, stem: str) -> Path | None:
+    """Возвращает первый существующий файл выгрузки в порядке XLSX → XLS → CSV.
+
+    Args:
+        raw: Каталог с исходными выгрузками.
+        stem: Имя файла без расширения.
+
+    Returns:
+        Путь к найденному файлу или None, если файлов нет.
+    """
+    for suffix in _RAW_EXTENSIONS:
+        candidate = raw / f"{stem}{suffix}"
+        if candidate.exists():
+            return candidate
+    return None
 
 
 @cli_command
@@ -33,34 +54,26 @@ def load_data() -> int:
 
     log = get_logger()
     raw = settings.raw_dir()
-    purchases = adapters.load_purchases(raw / "purchases.csv")
-    ozon_accruals = next(
-        (
-            raw / name
-            for name in ("ozon_accruals.xlsx", "ozon_accruals.xls", "ozon_accruals.csv")
-            if (raw / name).exists()
-        ),
-        None,
+    purchases = adapters.load_purchases(
+        _first_existing(raw, "purchases") or raw / "purchases.csv"
     )
+    ozon_accruals = _first_existing(raw, "ozon_accruals")
     ozon_file = ozon_accruals
     if ozon_accruals is not None:
         ozon = adapters.load_ozon_accruals(ozon_accruals)
     else:
-        ozon_sales = next(
-            (
-                raw / name
-                for name in ("ozon_sales.xlsx", "ozon_sales.xls", "ozon_sales.csv")
-                if (raw / name).exists()
-            ),
-            None,
-        )
+        ozon_sales = _first_existing(raw, "ozon_sales")
         if ozon_sales is not None:
             ozon_file = ozon_sales
             ozon = adapters.load_sales(Source.ozon, ozon_sales)
         else:
             ozon = adapters.load_sales(Source.ozon, raw / "ozon_sales.csv")
-    wb = adapters.load_sales(Source.wb, raw / "wb_sales.csv")
-    stock = adapters.load_stock(raw / "stock.csv")
+    wb = adapters.load_sales(
+        Source.wb, _first_existing(raw, "wb_sales") or raw / "wb_sales.csv"
+    )
+    stock = adapters.load_stock(
+        _first_existing(raw, "stock") or raw / "stock.csv"
+    )
     rejected = purchases.rejected + ozon.rejected + wb.rejected + stock.rejected
     if not ozon.events and (ozon_accruals is not None or ozon.rejected > 0):
         raise ValueError(

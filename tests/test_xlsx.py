@@ -191,3 +191,53 @@ def test_load_data_aborts_on_empty_ozon_accruals_xlsx(computed, make_xlsx):
         conn.close()
     assert after == before
     assert ozon_rows > 0
+
+
+def test_load_data_selects_xlsx_over_csv_for_purchases_wb_and_stock(
+    sample_raw, make_xlsx, capsys
+):
+    raw = sample_raw / "raw"
+    make_xlsx(
+        raw / "purchases.xlsx",
+        [
+            ["Дата поступления", "Артикул", "Наименование", "Категория", "Поставщик", "Количество", "Цена закупки"],
+            [date(2026, 6, 1), "PUR-XLSX", "Товар XLSX", "Категория", "Поставщик", 11, 55.5],
+        ],
+    )
+    make_xlsx(
+        raw / "wb_sales.xlsx",
+        [
+            ["Дата", "Артикул", "Наименование", "Продано", "Цена", "Комиссия ВБ", "Логистика", "Хранение", "Возвраты"],
+            [date(2026, 6, 6), "WB-XLSX", "Товар WB", 3, 200, 30, 10, 2, 1],
+        ],
+    )
+    make_xlsx(
+        raw / "stock.xlsx",
+        [
+            ["Дата", "Артикул", "Склад", "Остаток", "Резерв"],
+            [date(2026, 6, 7), "PUR-XLSX", "Основной", 7, 2],
+        ],
+    )
+
+    assert pipeline.load_data() == 0
+    capsys.readouterr()
+
+    conn = store.connect()
+    try:
+        purchases = store.fetch_all(conn, "purchases")
+        sales = conn.execute(
+            "SELECT sku, revenue, qty FROM sales WHERE source = 'wb'"
+        ).fetchall()
+        stock = store.fetch_all(conn, "stock")
+    finally:
+        conn.close()
+
+    assert [(p["sku"], p["qty"], p["unit_cost"]) for p in purchases] == [
+        ("PUR-XLSX", 11, 55.5)
+    ]
+    assert [(r["sku"], r["revenue"], r["qty"]) for r in sales] == [
+        ("WB-XLSX", 600.0, 3)
+    ]
+    assert [(s["sku"], s["qty"], s["reserved"]) for s in stock] == [
+        ("PUR-XLSX", 7, 2)
+    ]
