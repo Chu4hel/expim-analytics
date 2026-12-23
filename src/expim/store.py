@@ -47,6 +47,26 @@ CREATE TABLE IF NOT EXISTS stock (
     qty INTEGER NOT NULL,
     reserved INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sku_economics (
+    sku TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    revenue REAL NOT NULL,
+    revenue_ozon REAL NOT NULL,
+    revenue_wb REAL NOT NULL,
+    units INTEGER NOT NULL,
+    avg_unit_cost REAL NOT NULL,
+    cogs REAL NOT NULL,
+    fees REAL NOT NULL,
+    gross_profit REAL NOT NULL,
+    margin_pct REAL NOT NULL,
+    profit_per_unit REAL NOT NULL,
+    stock_qty INTEGER NOT NULL,
+    stock_value REAL NOT NULL,
+    turnover_days REAL,
+    status TEXT NOT NULL,
+    abc TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -109,8 +129,26 @@ def replace_stock(conn: sqlite3.Connection, events: Iterable[StockSnapshot]) -> 
     return len(rows)
 
 
+def replace_economics(conn: sqlite3.Connection, items: Iterable) -> int:
+    rows = [tuple(item.model_dump().values()) for item in items]
+    with conn:
+        conn.execute("DELETE FROM sku_economics")
+        conn.executemany(
+            "INSERT INTO sku_economics (sku, name, category, revenue, revenue_ozon,"
+            " revenue_wb, units, avg_unit_cost, cogs, fees, gross_profit, margin_pct,"
+            " profit_per_unit, stock_qty, stock_value, turnover_days, status, abc)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+    return len(rows)
+
+
+def fetch_economics(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(row) for row in conn.execute("SELECT * FROM sku_economics")]
+
+
 def fetch_all(conn: sqlite3.Connection, table: str) -> list[dict]:
-    if table not in {"purchases", "sales", "stock"}:
+    if table not in {"purchases", "sales", "stock", "sku_economics"}:
         raise ValueError(f"неизвестная таблица: {table}")
     return [dict(row) for row in conn.execute(f"SELECT * FROM {table}")]
 

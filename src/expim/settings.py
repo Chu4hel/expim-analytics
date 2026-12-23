@@ -28,6 +28,10 @@ def runs_log_path() -> Path:
     return _path(get_config_value("Paths", "runs_log", fallback="logs/runs.csv"))
 
 
+def audit_log_path() -> Path:
+    return _path(get_config_value("Paths", "audit_log", fallback="logs/audit.jsonl"))
+
+
 def period_days() -> int:
     return get_config_int("App", "period_days", fallback=90)
 

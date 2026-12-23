@@ -10,6 +10,7 @@ Paths:
   db_path: data/expim.db
   reports_dir: reports
   runs_log: logs/runs.csv
+  audit_log: logs/audit.jsonl
 
 Logging:
   level: INFO
