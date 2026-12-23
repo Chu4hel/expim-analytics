@@ -29,7 +29,12 @@ class PurchaseEvent(BaseModel):
 
 
 class SaleEvent(BaseModel):
-    """Продажа на маркетплейсе за день (агрегат по SKU и каналу)."""
+    """Продажа на маркетплейсе за день (агрегат по SKU и каналу).
+
+    Для отчёта Ozon «Начисления» `revenue` — валовая выручка до возвратов,
+    `qty` — нетто-количество за вычетом возвратов, а `returns` — возвращённая
+    сумма денег, которая входит в `fees`.
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -91,7 +96,12 @@ class StockSnapshot(BaseModel):
 
 
 class SkuEconomics(BaseModel):
-    """Строка управленческой витрины: юнит-экономика одного SKU."""
+    """Строка управленческой витрины: юнит-экономика одного SKU.
+
+    `revenue` — валовая выручка до возвратов; `units` — количество (для Ozon
+    «Начисления» нетто за вычетом возвратов); `fees` — все удержания, включая
+    возвращённую сумму денег.
+    """
 
     sku: str
     name: str
@@ -114,7 +124,10 @@ class SkuEconomics(BaseModel):
 
 
 class RunSummary(BaseModel):
-    """Метрики одного прогона конвейера (пишутся в PLogger)."""
+    """Метрики одного прогона конвейера (пишутся в PLogger).
+
+    `revenue` — валовая выручка до возвратов.
+    """
 
     run_id: str
     period_days: int

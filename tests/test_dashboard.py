@@ -16,7 +16,7 @@ def test_dashboard_renders_economics(computed):
     assert at.title[0].value == "EXPIM Analytics — эффективность товаров"
 
     metrics = {metric.label: metric.value for metric in at.metric}
-    assert metrics["Выручка"] == "3 800 ₽"
+    assert metrics["Выручка до возвратов"] == "3 800 ₽"
     assert metrics["Валовая прибыль"] == "1 520 ₽"
     assert metrics["Валовая маржа"] == "40.0%"
     assert metrics["Стоимость остатков"] == "5 800 ₽"

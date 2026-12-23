@@ -120,7 +120,7 @@ def _render(items: list[dict], runs: list[dict], meta: dict[str, str]) -> str:
     generated = datetime.now().strftime("%d.%m.%Y %H:%M")
 
     cards = [
-        ("Выручка Ozon + WB", _money(revenue)),
+        ("Выручка до возвратов (Ozon + WB)", _money(revenue)),
         ("Валовая прибыль", _money(gross_profit)),
         ("Валовая маржа", _pct(margin)),
         ("SKU в расчёте", str(len(items))),
@@ -192,7 +192,7 @@ def _render(items: list[dict], runs: list[dict], meta: dict[str, str]) -> str:
         )
         runs_block = (
             "<table><thead><tr><th class=\"l\">Когда</th><th class=\"l\">run_id</th><th>SKU</th>"
-            "<th>Выручка</th><th>Маржа, %</th><th>Время, мс</th><th class=\"l\">audit_hash</th></tr></thead>"
+            "<th>Выручка до возвратов</th><th>Маржа, %</th><th>Время, мс</th><th class=\"l\">audit_hash</th></tr></thead>"
             f"<tbody>{run_rows}</tbody></table>"
         )
     else:
@@ -217,19 +217,21 @@ def _render(items: list[dict], runs: list[dict], meta: dict[str, str]) -> str:
 <div class="card" style="overflow-x:auto">
 <table>
 <thead><tr>
-<th class="l">Товар</th><th class="l">Категория</th><th>Штук</th><th>Выручка</th>
-<th>Себест.</th><th>Комиссии и логистика</th><th>Валовая прибыль</th>
+<th class="l">Товар</th><th class="l">Категория</th><th>Штук (нетто)</th><th>Выручка до возвратов</th>
+<th>Себест.</th><th>Удержания и возвраты</th><th>Валовая прибыль</th>
 <th>Маржа</th><th>Остаток</th><th>Оборот, дн.</th><th>ABC</th><th class="l">Статус</th>
 </tr></thead>
 <tbody>{''.join(body)}</tbody>
 </table>
-<div class="legend">Валовая прибыль = выручка − себестоимость (средневзвешенная по закупкам) − комиссии, логистика,
-эквайринг, хранение и возвраты. Оборачиваемость = остаток / среднесуточные продажи за период.</div>
+<div class="legend">Выручка — валовая, до возвратов; штук — нетто за вычетом возвратов.
+Колонка «Удержания и возвраты» включает комиссии, логистику, эквайринг, хранение и возвращённую сумму денег.
+Валовая прибыль = выручка до возвратов − себестоимость (средневзвешенная по закупкам) − удержания и возвраты.
+Оборачиваемость = остаток / среднесуточные продажи за период.</div>
 </div>
 
 <div class="cols" style="margin-top:18px">
 <div class="card"><h3 style="margin-top:0">Валовая прибыль по SKU, ₽</h3>{_bar_chart(items, "sku", "gross_profit")}</div>
-<div class="card"><h3 style="margin-top:0">Структура выручки по каналам</h3>{channels}
+<div class="card"><h3 style="margin-top:0">Структура выручки до возвратов по каналам</h3>{channels}
 <h3>Требуют внимания</h3><ul>{problem_rows}</ul></div>
 </div>
 

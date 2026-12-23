@@ -80,6 +80,10 @@ def test_report_contains_kpi_table_and_statuses(computed, tmp_path):
     html = out.read_text(encoding="utf-8")
     for fragment in (
         "EXPIM Analytics",
+        "Выручка до возвратов",
+        "Штук (нетто)",
+        "Удержания и возвраты",
+        "возвращённую сумму денег",
         "3 800 ₽",
         "1 520 ₽",
         "40.0%",
@@ -94,6 +98,7 @@ def test_report_contains_kpi_table_and_statuses(computed, tmp_path):
         "Отбраковано",
     ):
         assert fragment in html, fragment
+    assert "Комиссии и логистика" not in html
 
 
 def test_report_requires_computed_data(isolated, tmp_path):

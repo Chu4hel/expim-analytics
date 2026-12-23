@@ -79,7 +79,7 @@ stock_value = float(df["stock_value"].sum())
 problem_count = int((df["status"] != "норма").sum())
 
 c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Выручка", _money(revenue))
+c1.metric("Выручка до возвратов", _money(revenue))
 c2.metric("Валовая прибыль", _money(gross_profit))
 c3.metric("Валовая маржа", f"{gross_profit / revenue * 100:.1f}%" if revenue else "—")
 c4.metric("Стоимость остатков", _money(stock_value))
@@ -125,13 +125,13 @@ st.dataframe(
         "category": "Категория",
         "abc": "ABC",
         "status": "Статус",
-        "units": st.column_config.NumberColumn("Штук", format="%d"),
-        "revenue": st.column_config.NumberColumn("Выручка, ₽", format="%.0f"),
-        "revenue_ozon": st.column_config.NumberColumn("Ozon, ₽", format="%.0f"),
-        "revenue_wb": st.column_config.NumberColumn("WB, ₽", format="%.0f"),
+        "units": st.column_config.NumberColumn("Штук (нетто)", format="%d"),
+        "revenue": st.column_config.NumberColumn("Выручка до возвратов, ₽", format="%.0f"),
+        "revenue_ozon": st.column_config.NumberColumn("Ozon до возвратов, ₽", format="%.0f"),
+        "revenue_wb": st.column_config.NumberColumn("WB до возвратов, ₽", format="%.0f"),
         "avg_unit_cost": st.column_config.NumberColumn("Себест. / шт, ₽", format="%.2f"),
         "cogs": st.column_config.NumberColumn("Себестоимость, ₽", format="%.0f"),
-        "fees": st.column_config.NumberColumn("Комиссии и логистика, ₽", format="%.0f"),
+        "fees": st.column_config.NumberColumn("Удержания и возвраты, ₽", format="%.0f"),
         "gross_profit": st.column_config.NumberColumn("Валовая прибыль, ₽", format="%.0f"),
         "margin_pct": st.column_config.NumberColumn("Маржа, %", format="%.1f"),
         "profit_per_unit": st.column_config.NumberColumn("Прибыль / шт, ₽", format="%.1f"),
@@ -140,6 +140,10 @@ st.dataframe(
         "turnover_days": st.column_config.NumberColumn("Оборот, дн.", format="%.1f"),
     },
 )
+st.caption(
+    "Выручка — до возвратов; штук для Ozon «Начисления» — нетто за вычетом возвратов. "
+    "«Удержания и возвраты» включают комиссии, логистику, эквайринг, хранение и возвращённую сумму денег."
+)
 
 st.subheader("Динамика и структура")
 left, right = st.columns(2)
@@ -147,10 +151,10 @@ with left:
     st.caption("Валовая прибыль по SKU, ₽")
     st.bar_chart(view.set_index("sku")["gross_profit"])
 with right:
-    st.caption("Выручка по каналам: Ozon и Wildberries")
+    st.caption("Выручка до возвратов по каналам: Ozon и Wildberries")
     channels = pd.DataFrame(
         {"Ozon": [view["revenue_ozon"].sum()], "Wildberries": [view["revenue_wb"].sum()]},
-        index=["Выручка"],
+        index=["Выручка до возвратов"],
     )
     st.bar_chart(channels.T)
 
