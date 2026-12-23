@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.13",
     "pandas>=2.2",
-    "streamlit>=1.40",
+    "streamlit>=1.49",
     "chutils>=4.1.0",
     "chu4hel-plogger>=0.2.0",
     "xlrd>=2.0,<3",
