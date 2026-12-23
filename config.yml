@@ -2,7 +2,7 @@
 # Настройки читаются через chutils (get_config_value / get_config_int).
 App:
   name: EXPIM Analytics
-  period_days: 90
+  period_days: 180
   currency: RUB
 
 Paths:

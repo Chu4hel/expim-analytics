@@ -92,3 +92,15 @@ def test_log_level_fallback_is_string(monkeypatch):
     monkeypatch.setattr(settings, "get_config_value", lambda s, k, fallback=None: fallback)
     assert settings.log_level() == "INFO"
     assert isinstance(settings.log_level(), str)
+
+
+def test_sample_generator_period_matches_config():
+    import importlib.util
+
+    script = settings.PROJECT_ROOT / "scripts" / "generate_sample_data.py"
+    spec = importlib.util.spec_from_file_location("generate_sample_data", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert module.PERIOD_DAYS == settings.period_days()
